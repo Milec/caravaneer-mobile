@@ -1,0 +1,14 @@
+{
+  "name": "caravaneer-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Caravaneer packaged as an installable, offline-capable PWA using the Ruffle Flash emulator.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "npm run build && npx --yes http-server dist -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@ruffle-rs/ruffle": "0.8.0"
+  }
+}

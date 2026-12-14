@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Caravaneer</title>
+  <meta name="description" content="Caravaneer, the post-apocalyptic trading and strategy game, playable offline on your phone.">
+  <meta name="theme-color" content="#1b130c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Caravaneer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="stage" aria-label="Game"></main>
+
+  <section id="setup" class="panel" hidden>
+    <img src="icons/icon.svg" alt="" class="logo">
+    <h1>Caravaneer</h1>
+    <p id="setup-text">This build does not include the game file. Pick your copy of <code>caravaneer.swf</code> once and it will be stored on this device for offline play.</p>
+    <label class="button primary">
+      Choose caravaneer.swf
+      <input id="file-input" type="file" accept=".swf,application/x-shockwave-flash" hidden>
+    </label>
+    <p id="setup-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="loading" class="panel">
+    <img src="icons/icon.svg" alt="" class="logo">
+    <p>Loading…</p>
+  </section>
+
+  <div id="rotate" class="panel" aria-live="polite">
+    <div class="rotate-icon" aria-hidden="true">⟳</div>
+    <p>Turn your device sideways for the best view.</p>
+    <button id="rotate-dismiss" class="button">Play in portrait</button>
+  </div>
+
+  <nav id="toolbar" hidden>
+    <button id="btn-menu" class="tool" aria-label="Menu" aria-expanded="false">☰</button>
+    <div id="menu" hidden>
+      <button id="btn-fullscreen" class="tool-wide">Fullscreen</button>
+      <button id="btn-keyboard" class="tool-wide">Keyboard</button>
+      <button id="btn-mute" class="tool-wide">Mute</button>
+      <button id="btn-replace" class="tool-wide">Replace game file</button>
+    </div>
+  </nav>
+
+  <script src="ruffle/ruffle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
