@@ -67,6 +67,7 @@ async function startGame() {
     $("progress").removeAttribute("value"); // starting the emulator
     player = window.RufflePlayer.newest().createPlayer();
     stage.replaceChildren(player);
+    setUpKeyboard(player);
     await player.ruffle().load({ url: GAME_URL });
   } catch (e) {
     console.error(e);
@@ -113,12 +114,101 @@ document.addEventListener("fullscreenchange", () => {
   $("btn-fullscreen").textContent = isFullscreen() ? "Exit fullscreen" : "Fullscreen";
 });
 
+// ---- On-screen keyboard ----
+// Ruffle shows the phone's keyboard by focusing a hidden <input> when a game
+// text field gets focus, and hides it by moving focus back to its container.
+// On phones, lifting the finger after tapping a text field makes the browser
+// move focus to the tapped element too, which closed the keyboard as soon as
+// the tap ended. Keep the keyboard open until Ruffle itself closes it.
+function keyboardParts() {
+  const root = player && player.shadowRoot;
+  return root ? { root, vk: root.getElementById("virtual-keyboard"), container: root.getElementById("container") } : {};
+}
+
+function keyboardOpen() {
+  const { root, vk } = keyboardParts();
+  return !!vk && root.activeElement === vk;
+}
+
+function setUpKeyboard(el) {
+  const { root, vk, container } = keyboardParts();
+  if (!vk || !container) return;
+
+  // 16px stops iOS from zooming the page (and shifting the game) on focus.
+  vk.style.fontSize = "16px";
+
+  // Ruffle closes the keyboard by calling container.focus(); remember when it
+  // does so that only those closes are honoured.
+  let closing = false;
+  const focusContainer = container.focus.bind(container);
+  container.focus = (...args) => {
+    closing = true;
+    try { focusContainer(...args); } finally { closing = false; }
+  };
+
+  // Stop the browser's own "focus what was tapped" while the keyboard is up.
+  el.addEventListener("mousedown", (e) => {
+    if (root.activeElement === vk) e.preventDefault();
+  }, true);
+
+  // Ruffle empties the input after each character, so a phone's backspace
+  // had nothing to delete and often sent no usable key. Keep one placeholder
+  // character in it and translate edits into key presses ourselves.
+  const PAD = " ";
+  const resetInput = () => { vk.value = PAD; vk.setSelectionRange(1, 1); };
+  const press = (key) => {
+    for (const type of ["keydown", "keyup"]) {
+      el.dispatchEvent(new KeyboardEvent(type, { key, code: key === "Backspace" ? "Backspace" : "", bubbles: true }));
+    }
+  };
+  // iOS and hardware keyboards also send real key events, which reach the
+  // game by themselves; only translate edits that came without one (Android).
+  let realKey = false;
+  vk.addEventListener("keydown", (e) => {
+    realKey = e.isTrusted && e.key !== "Unidentified" && e.keyCode !== 229;
+  });
+  vk.addEventListener("keyup", () => { realKey = false; });
+  vk.addEventListener("focus", resetInput);
+  root.addEventListener("input", (e) => {
+    if (e.target !== vk) return;
+    e.stopImmediatePropagation(); // handled here instead of by Ruffle
+    const value = vk.value;
+    if (!realKey) {
+      if (value.length < PAD.length || !value.startsWith(PAD)) press("Backspace");
+      else for (const ch of value.slice(PAD.length)) press(ch);
+    }
+    resetInput();
+  }, true);
+
+  // If focus moves elsewhere inside the game for any other reason, take it back.
+  vk.addEventListener("blur", (e) => {
+    if (closing) return;
+    const to = e.relatedTarget;
+    if (to && (to === el || root.contains(to))) {
+      // Focus can't be moved while the browser is still moving it.
+      setTimeout(() => {
+        if (root.activeElement !== vk && (root.activeElement === null || root.contains(root.activeElement))) {
+          vk.focus({ preventScroll: true });
+        }
+      }, 0);
+    }
+  });
+}
+
 $("btn-keyboard").addEventListener("click", () => {
   setMenu(false);
-  // Ruffle opens its own keyboard when a game text field gets focus; this
-  // forces it open for screens that read keys without a focused field.
-  const vk = player && player.shadowRoot && player.shadowRoot.getElementById("virtual-keyboard");
-  if (vk) vk.focus({ preventScroll: true });
+  const { vk, container } = keyboardParts();
+  if (!vk) return;
+  if (keyboardOpen()) container.focus({ preventScroll: true });
+  else vk.focus({ preventScroll: true });
+});
+
+// Menu buttons must not take focus, or opening the menu would close the keyboard.
+$("toolbar").addEventListener("mousedown", (e) => e.preventDefault());
+
+// Label the menu item for what tapping it will do.
+menuBtn.addEventListener("click", () => {
+  $("btn-keyboard").textContent = keyboardOpen() ? "Hide keyboard" : "Show keyboard";
 });
 
 $("btn-mute").addEventListener("click", () => {
