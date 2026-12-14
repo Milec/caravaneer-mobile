@@ -134,4 +134,73 @@ $("btn-mute").addEventListener("click", () => {
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 
-registerServiceWorker().finally(startGame);
+// ---- Add to Home Screen guide ----
+// Shown before the game when it is opened in a browser tab rather than as an
+// installed app, until the player chooses to play in the browser.
+const GUIDE_SEEN = "caravaneer.installGuideSeen";
+let installPrompt = null;
+
+function isInstalled() {
+  return navigator.standalone === true ||
+    ["fullscreen", "standalone", "minimal-ui"].some((m) => matchMedia(`(display-mode: ${m})`).matches);
+}
+
+function platform() {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  return "desktop";
+}
+
+function showGuide() {
+  const which = platform();
+  for (const el of document.querySelectorAll("#install [data-platform]")) {
+    el.hidden = el.dataset.platform !== which;
+  }
+  $("btn-install").hidden = !installPrompt;
+  $("install").hidden = false;
+}
+
+function hideGuide() {
+  $("install").hidden = true;
+  try { localStorage.setItem(GUIDE_SEEN, "1"); } catch { /* storage unavailable */ }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (!$("install").hidden) $("btn-install").hidden = false;
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  $("btn-howto").hidden = true;
+});
+
+$("btn-install").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice;
+  installPrompt = null;
+  $("btn-install").hidden = true;
+  if (outcome === "accepted") hideGuide();
+});
+
+$("btn-howto").addEventListener("click", () => { setMenu(false); showGuide(); });
+if (isInstalled()) $("btn-howto").hidden = true;
+
+let gameStarted = false;
+$("btn-skip").addEventListener("click", () => {
+  hideGuide();
+  if (!gameStarted) { gameStarted = true; startGame(); }
+});
+
+registerServiceWorker();
+let seen = false;
+try { seen = localStorage.getItem(GUIDE_SEEN) === "1"; } catch { /* storage unavailable */ }
+if (!isInstalled() && !seen) {
+  $("loading").hidden = true;
+  showGuide();
+} else {
+  gameStarted = true;
+  startGame();
+}

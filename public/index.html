@@ -18,6 +18,35 @@
 <body>
   <main id="stage" aria-label="Game"></main>
 
+  <section id="install" class="panel" hidden aria-labelledby="install-title">
+    <img src="icons/icon.svg" alt="" class="logo">
+    <h1 id="install-title">Add to Home Screen</h1>
+    <p>Install Caravaneer as an app to play fullscreen, offline, and keep your saved games safe.</p>
+
+    <ol class="steps" data-platform="ios">
+      <li>Tap the <strong>Share</strong> button <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> in the browser toolbar.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>, then open Caravaneer from your Home Screen.</li>
+    </ol>
+    <p class="note" data-platform="ios">On iPhone and iPad, Safari may erase saved games of websites you haven't used for a while. Games played from the Home Screen icon are kept.</p>
+
+    <ol class="steps" data-platform="android">
+      <li>Tap the <strong>⋮</strong> menu in the browser's top corner.</li>
+      <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+      <li>Confirm, then open Caravaneer from your Home Screen.</li>
+    </ol>
+
+    <ol class="steps" data-platform="desktop">
+      <li>Click the <strong>Install</strong> icon at the right end of the address bar, or open the browser menu and choose <strong>Install Caravaneer</strong> (Chrome, Edge).</li>
+      <li>In Safari on Mac, choose <strong>File → Add to Dock</strong>.</li>
+    </ol>
+
+    <div class="actions">
+      <button id="btn-install" class="button primary" hidden>Install app</button>
+      <button id="btn-skip" class="button">Play in browser</button>
+    </div>
+  </section>
+
   <section id="error" class="panel" hidden>
     <img src="icons/icon.svg" alt="" class="logo">
     <h1>Caravaneer</h1>
@@ -37,6 +66,7 @@
       <button id="btn-fullscreen" class="tool-wide">Fullscreen</button>
       <button id="btn-keyboard" class="tool-wide">Keyboard</button>
       <button id="btn-mute" class="tool-wide">Mute</button>
+      <button id="btn-howto" class="tool-wide">Add to Home Screen</button>
     </div>
   </nav>
 

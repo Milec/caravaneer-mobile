@@ -101,3 +101,21 @@ progress { width: 220px; accent-color: var(--accent); }
   border-radius: 6px;
 }
 .tool-wide:active { background: rgba(217, 183, 126, 0.2); }
+
+#install { justify-content: flex-start; overflow-y: auto; padding-top: calc(env(safe-area-inset-top) + 32px); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+#install .logo { width: 72px; height: 72px; flex: none; }
+.steps {
+  text-align: left;
+  max-width: 26em;
+  margin: 4px 0;
+  padding: 16px 16px 16px 40px;
+  background: rgba(217, 183, 126, 0.08);
+  border: 1px solid rgba(217, 183, 126, 0.25);
+  border-radius: 12px;
+}
+.steps li { margin: 6px 0; }
+.steps strong { color: var(--sand); }
+.glyph { display: inline-block; vertical-align: -4px; color: #4da3ff; }
+.note { font-size: 14px; opacity: 0.8; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+[data-platform][hidden] { display: none; }

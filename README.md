@@ -8,6 +8,10 @@ or desktop browser with no plugin.
 
 ## Features
 
+- **Install guide**: opened in a browser tab, the app first shows how to add
+  it to the Home Screen (iPhone/iPad, Android, or desktop steps, plus a
+  one-tap Install button where the browser offers one). "Play in browser"
+  skips it for good; it can be reopened from the menu.
 - **Installable**: "Add to Home Screen" on iOS / Android, or install from the
   address bar on desktop. Opens fullscreen. The game's stage is 490×550, so it
   fits a phone best in portrait.
@@ -15,7 +19,7 @@ or desktop browser with no plugin.
   cached by a service worker.
 - **Touch friendly**: taps act as mouse clicks; page zoom, scrolling and
   pull-to-refresh are disabled under the game; the game is letterboxed to fit.
-- **Menu** (top-right ☰): fullscreen, on-screen keyboard, mute.
+- **Menu** (top-right ☰): fullscreen, on-screen keyboard, mute, Add to Home Screen guide.
 - **Saves**: Caravaneer's save games (Flash SharedObjects) are kept in the
   browser's local storage and survive app updates.
 
