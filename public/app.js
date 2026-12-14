@@ -68,6 +68,7 @@ async function startGame() {
     player = window.RufflePlayer.newest().createPlayer();
     stage.replaceChildren(player);
     setUpKeyboard(player);
+    setUpTouch(player);
     await player.ruffle().load({ url: GAME_URL });
   } catch (e) {
     console.error(e);
@@ -113,6 +114,78 @@ $("btn-fullscreen").addEventListener("click", () => { setMenu(false); toggleFull
 document.addEventListener("fullscreenchange", () => {
   $("btn-fullscreen").textContent = isFullscreen() ? "Exit fullscreen" : "Fullscreen";
 });
+
+// ---- Touch input ----
+// Caravaneer checks what the pointer is over once per frame. A mouse rests on
+// a building before it is clicked, but a finger arrives and presses at the
+// same moment, so taps on the town's buildings (the shops, sheriff, ...) did
+// nothing. When a finger touches the game, move the pointer there first and
+// pass the press and release on a frame apart.
+const HOVER_MS = 60; // a frame and a half of the game (25 frames per second)
+
+function setUpTouch(el) {
+  // Listen on Ruffle's canvas itself: "capture" listeners on the event's own
+  // target run before Ruffle's, and the pointer leaving the canvas is only
+  // reported to the canvas. Ruffle adds the canvas once the game is loading.
+  const found = el.shadowRoot.querySelector("canvas");
+  if (!found) {
+    const watch = new MutationObserver(() => {
+      if (!el.shadowRoot.querySelector("canvas")) return;
+      watch.disconnect();
+      setUpTouch(el);
+    });
+    watch.observe(el.shadowRoot, { childList: true, subtree: true });
+    return;
+  }
+  const target = found;
+  const copy = (type, e, extra = {}) => new PointerEvent(type, {
+    clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
+    pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary,
+    button: e.button, buttons: e.buttons, pressure: e.pressure, width: e.width, height: e.height,
+    ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey,
+    bubbles: e.bubbles, composed: true, cancelable: e.cancelable, ...extra,
+  });
+
+  // Touch events are replayed one after another, each at least a frame after
+  // the one before, so the game sees the finger arrive, press, then lift.
+  const queue = [];
+  let busy = false;
+  const pump = () => {
+    if (busy || !queue.length) return;
+    const next = queue.shift();
+    target.dispatchEvent(next);
+    if (next.type === "pointermove" && !queue.length) return; // nothing to space out
+    busy = true;
+    setTimeout(() => { busy = false; pump(); }, HOVER_MS);
+  };
+  const touch = (e) => e.isTrusted && e.pointerType === "touch";
+
+  target.addEventListener("pointerdown", (e) => {
+    if (!touch(e)) return;
+    e.stopImmediatePropagation();
+    // Ruffle cancels the browser's own handling of a press; do the same, or
+    // the browser follows the tap with mouse events and focus changes.
+    e.preventDefault();
+    queue.push(copy("pointermove", e, { button: -1, buttons: 0 }), copy("pointerdown", e));
+    pump();
+  }, true);
+
+  for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+    target.addEventListener(type, (e) => {
+      if (!touch(e)) return;
+      e.stopImmediatePropagation();
+      // Moves while the finger is up need no order; drop the ones that pile up.
+      if (type === "pointermove" && queue.length && queue[queue.length - 1].type === "pointermove") queue.pop();
+      queue.push(copy(type, e));
+      pump();
+    }, true);
+  }
+  // A lifted finger "leaves" the game at once, which would clear what it was
+  // over before the game sees the release. A finger has no hover to clear.
+  for (const type of ["pointerout", "pointerleave"]) {
+    target.addEventListener(type, (e) => { if (touch(e)) e.stopImmediatePropagation(); }, true);
+  }
+}
 
 // ---- On-screen keyboard ----
 // Ruffle shows the phone's keyboard by focusing a hidden <input> when a game
