@@ -47,7 +47,7 @@ html, body {
 .logo { width: 96px; height: 96px; }
 h1 { margin: 0; color: var(--sand); letter-spacing: 0.08em; text-transform: uppercase; }
 code { color: var(--sand); }
-.error { color: #ff8a65; min-height: 1.4em; }
+progress { width: 220px; accent-color: var(--accent); }
 .button {
   display: inline-block;
   border: 1px solid var(--sand);
@@ -59,13 +59,6 @@ code { color: var(--sand); }
   cursor: pointer;
 }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-
-#rotate { display: none; z-index: 20; }
-@media (orientation: portrait) and (max-width: 900px) {
-  body.playing:not(.portrait-ok) #rotate { display: flex; }
-}
-.rotate-icon { font-size: 64px; color: var(--sand); animation: spin 2.5s ease-in-out infinite; }
-@keyframes spin { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 
 #toolbar {
   position: fixed;

@@ -4,7 +4,6 @@
 const VERSION = "__BUILD_VERSION__";
 const SHELL_CACHE = `caravaneer-shell-${VERSION}`;
 const RUNTIME_CACHE = `caravaneer-runtime-${VERSION}`;
-const USER_CACHE = "caravaneer-user-game"; // the SWF a player picked; survives updates
 
 const SHELL = [
   "./",
@@ -27,7 +26,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([SHELL_CACHE, RUNTIME_CACHE, USER_CACHE]);
+    const keep = new Set([SHELL_CACHE, RUNTIME_CACHE]);
     for (const key of await caches.keys()) {
       if (key.startsWith("caravaneer-") && !keep.has(key)) await caches.delete(key);
     }
@@ -52,8 +51,6 @@ self.addEventListener("fetch", (event) => {
 
   // Everything else: cache first, then network (and remember the result).
   event.respondWith((async () => {
-    const userCopy = await (await caches.open(USER_CACHE)).match(req);
-    if (userCopy) return userCopy;
     const cached = await caches.match(req, { ignoreSearch: true });
     if (cached) return cached;
     const res = await fetch(req);

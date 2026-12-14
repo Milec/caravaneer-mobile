@@ -1,7 +1,7 @@
 # Caravaneer Mobile
 
-Caravaneer (Kuyan Games, 2009), the post-apocalyptic caravan trading and
-strategy game, packaged as an installable Progressive Web App. The original
+Caravaneer (version 1.16, © 2007 Sugar-Free-Games.com; story, graphics and
+programming by Dmitry Z.), the post-apocalyptic caravan trading and strategy game, packaged as an installable Progressive Web App. The original
 Flash game runs through [Ruffle](https://ruffle.rs), a Flash Player emulator
 written in Rust and compiled to WebAssembly, so it plays in any modern mobile
 or desktop browser with no plugin.
@@ -9,26 +9,32 @@ or desktop browser with no plugin.
 ## Features
 
 - **Installable**: "Add to Home Screen" on iOS / Android, or install from the
-  address bar on desktop. Opens fullscreen in landscape.
+  address bar on desktop. Opens fullscreen. The game's stage is 490×550, so it
+  fits a phone best in portrait.
 - **Offline**: after the first launch the app shell, Ruffle and the game are
   cached by a service worker.
 - **Touch friendly**: taps act as mouse clicks; page zoom, scrolling and
   pull-to-refresh are disabled under the game; the game is letterboxed to fit.
-- **Menu** (top-right ☰): fullscreen, on-screen keyboard, mute, replace game file.
+- **Menu** (top-right ☰): fullscreen, on-screen keyboard, mute.
 - **Saves**: Caravaneer's save games (Flash SharedObjects) are kept in the
   browser's local storage and survive app updates.
 
 ## The game file
 
-The repository does not include `caravaneer.swf`. There are two ways to supply it:
+`public/game/caravaneer.swf` is the game itself, taken from the freeware
+Windows release (`Caravaneer.exe`, a Flash projector: the SWF is appended to
+the end of the EXE, followed by the 4-byte marker `0xFA123456` and the SWF's
+length). It was re-saved zlib-compressed (`CWS`) to shrink the download. To
+extract it again from a projector:
 
-1. **Bundle it with the site**: commit the file as `public/game/caravaneer.swf`.
-   The deployed app then loads it directly.
-2. **Let each player pick it**: if no bundled file is found, the app asks for
-   `caravaneer.swf` on first launch and stores it on the device (Cache
-   Storage), so later launches work offline.
-
-Only bundle the file if you have the right to redistribute it.
+```python
+import struct, zlib
+d = open("Caravaneer.exe", "rb").read()
+magic, n = struct.unpack("<II", d[-8:])
+assert magic == 0xFA123456
+swf = d[-8 - n:-8]
+open("caravaneer.swf", "wb").write(b"CWS" + swf[3:8] + zlib.compress(swf[8:], 9))
+```
 
 ## Development
 

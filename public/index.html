@@ -18,27 +18,18 @@
 <body>
   <main id="stage" aria-label="Game"></main>
 
-  <section id="setup" class="panel" hidden>
+  <section id="error" class="panel" hidden>
     <img src="icons/icon.svg" alt="" class="logo">
     <h1>Caravaneer</h1>
-    <p id="setup-text">This build does not include the game file. Pick your copy of <code>caravaneer.swf</code> once and it will be stored on this device for offline play.</p>
-    <label class="button primary">
-      Choose caravaneer.swf
-      <input id="file-input" type="file" accept=".swf,application/x-shockwave-flash" hidden>
-    </label>
-    <p id="setup-error" class="error" role="alert"></p>
+    <p id="error-text" role="alert">The game could not be downloaded. Check your connection and try again.</p>
+    <button id="btn-retry" class="button primary">Try again</button>
   </section>
 
   <section id="loading" class="panel">
     <img src="icons/icon.svg" alt="" class="logo">
-    <p>Loading…</p>
+    <p>Loading Caravaneer…</p>
+    <progress id="progress" max="100"></progress>
   </section>
-
-  <div id="rotate" class="panel" aria-live="polite">
-    <div class="rotate-icon" aria-hidden="true">⟳</div>
-    <p>Turn your device sideways for the best view.</p>
-    <button id="rotate-dismiss" class="button">Play in portrait</button>
-  </div>
 
   <nav id="toolbar" hidden>
     <button id="btn-menu" class="tool" aria-label="Menu" aria-expanded="false">☰</button>
@@ -46,7 +37,6 @@
       <button id="btn-fullscreen" class="tool-wide">Fullscreen</button>
       <button id="btn-keyboard" class="tool-wide">Keyboard</button>
       <button id="btn-mute" class="tool-wide">Mute</button>
-      <button id="btn-replace" class="tool-wide">Replace game file</button>
     </div>
   </nav>
 

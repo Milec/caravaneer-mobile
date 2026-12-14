@@ -1,10 +1,8 @@
 "use strict";
 
-// The game is always loaded from this URL. Keeping one URL means Ruffle stores
-// saves (Flash SharedObjects, kept in localStorage) under the same key whether
-// the SWF was bundled with the site or picked from the device.
+// Ruffle keys Flash save games (SharedObjects, kept in localStorage) by the
+// SWF's URL, so the game is always loaded from this one URL.
 const GAME_URL = new URL("game/caravaneer.swf", document.baseURI).href;
-const USER_CACHE = "caravaneer-user-game";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -26,8 +24,8 @@ window.RufflePlayer.config = {
   logLevel: "error",
 };
 
-function show(id) {
-  for (const p of ["setup", "loading"]) $(p).hidden = p !== id;
+function showPanel(id) {
+  for (const p of ["loading", "error"]) $(p).hidden = p !== id;
 }
 
 async function registerServiceWorker() {
@@ -40,80 +38,48 @@ async function registerServiceWorker() {
   }
 }
 
-// Returns "url" when GAME_URL can be fetched (bundled, cached, or stored by the
-// service worker), the SWF bytes when only the page can read them, or null.
-async function locateGame() {
-  if ("caches" in window) {
-    const userCopy = await (await caches.open(USER_CACHE)).match(GAME_URL);
-    if (userCopy) {
-      if (navigator.serviceWorker && navigator.serviceWorker.controller) return "url";
-      return await userCopy.arrayBuffer();
-    }
-    if (await caches.match(GAME_URL)) return "url";
+// Download the SWF with a progress bar. The service worker keeps the result,
+// so Ruffle's own request (and every later launch) is served from the cache.
+async function prefetchGame() {
+  const bar = $("progress");
+  const res = await fetch(GAME_URL);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const total = Number(res.headers.get("Content-Length")) || 0;
+  if (!res.body || !total) {
+    await res.arrayBuffer();
+    return;
   }
-  try {
-    const r = await fetch(GAME_URL, { method: "HEAD", cache: "no-store" });
-    if (r.ok) return "url";
-  } catch { /* offline */ }
-  return null;
+  const reader = res.body.getReader();
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    bar.value = Math.min(99, (received / total) * 100);
+  }
 }
 
 async function startGame() {
-  show("loading");
-  const source = await locateGame();
-  if (!source) {
-    show("setup");
-    return;
-  }
-  const ruffle = window.RufflePlayer.newest();
-  player = ruffle.createPlayer();
-  stage.replaceChildren(player);
-  const api = player.ruffle ? player.ruffle() : player;
-  const options = source === "url"
-    ? { url: GAME_URL }
-    : { data: source, swfFileName: "caravaneer.swf" };
+  showPanel("loading");
+  $("progress").removeAttribute("value");
   try {
-    await api.load(options);
+    await prefetchGame();
+    $("progress").removeAttribute("value"); // starting the emulator
+    player = window.RufflePlayer.newest().createPlayer();
+    stage.replaceChildren(player);
+    await player.ruffle().load({ url: GAME_URL });
   } catch (e) {
     console.error(e);
-    $("setup-error").textContent = "The game could not be started. Try choosing the file again.";
     stage.replaceChildren();
     player = null;
-    show("setup");
+    showPanel("error");
     return;
   }
   $("loading").hidden = true;
   $("toolbar").hidden = false;
-  document.body.classList.add("playing");
 }
 
-async function storeGameFile(file) {
-  const bytes = await file.arrayBuffer();
-  const sig = String.fromCharCode(...new Uint8Array(bytes.slice(0, 3)));
-  if (!["FWS", "CWS", "ZWS"].includes(sig)) {
-    throw new Error("That file is not a Flash SWF.");
-  }
-  if (!("caches" in window)) return bytes;
-  const cache = await caches.open(USER_CACHE);
-  await cache.put(GAME_URL, new Response(bytes, {
-    headers: { "Content-Type": "application/x-shockwave-flash", "Content-Length": String(bytes.byteLength) },
-  }));
-  return bytes;
-}
-
-$("file-input").addEventListener("change", async (ev) => {
-  const file = ev.target.files && ev.target.files[0];
-  ev.target.value = "";
-  if (!file) return;
-  $("setup-error").textContent = "";
-  try {
-    await storeGameFile(file);
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    location.reload();
-  } catch (e) {
-    $("setup-error").textContent = e.message || String(e);
-  }
-});
+$("btn-retry").addEventListener("click", startGame);
 
 // ---- Toolbar ----
 const menuBtn = $("btn-menu");
@@ -134,16 +100,15 @@ async function toggleFullscreen() {
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
       await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: "hide" });
-      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
     }
   } catch (e) {
     console.warn("Fullscreen unavailable:", e);
   }
 }
-$("btn-fullscreen").addEventListener("click", () => { setMenu(false); toggleFullscreen(); });
 if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) {
   $("btn-fullscreen").hidden = true;
 }
+$("btn-fullscreen").addEventListener("click", () => { setMenu(false); toggleFullscreen(); });
 document.addEventListener("fullscreenchange", () => {
   $("btn-fullscreen").textContent = isFullscreen() ? "Exit fullscreen" : "Fullscreen";
 });
@@ -157,22 +122,15 @@ $("btn-keyboard").addEventListener("click", () => {
 });
 
 $("btn-mute").addEventListener("click", () => {
+  setMenu(false);
   if (!player) return;
-  const api = player.ruffle ? player.ruffle() : player;
+  const api = player.ruffle();
   const muted = api.volume === 0;
   api.volume = muted ? 1 : 0;
   $("btn-mute").textContent = muted ? "Mute" : "Unmute";
-  setMenu(false);
 });
 
-$("btn-replace").addEventListener("click", () => {
-  setMenu(false);
-  if (confirm("Choose a different caravaneer.swf? Your saved games are kept.")) $("file-input").click();
-});
-
-$("rotate-dismiss").addEventListener("click", () => document.body.classList.add("portrait-ok"));
-
-// Keep the page itself from scrolling or zooming under the game on mobile.
+// Keep the page itself from zooming under the game on mobile.
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
 
