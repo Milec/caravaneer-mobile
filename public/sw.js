@@ -18,11 +18,30 @@ const SHELL = [
   "ruffle/ruffle.js",
 ];
 
+// Re-fetch the large files (game SWF, Ruffle WebAssembly) that the previous
+// release had cached, so this release can take over without leaving the game
+// unavailable offline. If any download fails, installation fails and the
+// previous release keeps running until the next attempt.
+async function carryOverRuntimeFiles() {
+  const fresh = await caches.open(RUNTIME_CACHE);
+  for (const key of await caches.keys()) {
+    if (!key.startsWith("caravaneer-runtime-") || key === RUNTIME_CACHE) continue;
+    for (const req of await (await caches.open(key)).keys()) {
+      if (await fresh.match(req)) continue;
+      const res = await fetch(req.url, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`Could not refresh ${req.url}: ${res.status}`);
+      await fresh.put(req.url, res);
+    }
+  }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const shell = await caches.open(SHELL_CACHE);
+    await shell.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })));
+    await carryOverRuntimeFiles();
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
